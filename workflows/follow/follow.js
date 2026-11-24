@@ -70,7 +70,7 @@ function addTask(ui, c, { rawArgs, author, link, key }, dryRun) {
   const content = noteplan.readNote(c.note);
   const typed = parseFollowArgs(rawArgs);
   const more = content !== null &&
-    completeFollow(content, key, { text: typed.action, prio: typed.prio, days: typed.days, waitingDays: c.waitingDays, now });
+    completeFollow(content, key, { text: typed.action, prio: typed.prio, days: typed.days, waitingDays: c.waitingDays, now, verb: c.verb });
   if (more) return completeTask(ui, c, more, dryRun);
   const { waiting, days, prio, action } = planTask(rawArgs, { verb: c.verb, waitingDays: c.waitingDays });
   const due = addWorkingDays(now, days);
@@ -78,11 +78,11 @@ function addTask(ui, c, { rawArgs, author, link, key }, dryRun) {
   const message = 'Tâche ajoutée à « ' + c.note + ' » (' + add.section + '), échéance ' + frDate(due) + '.';
   let url;
   if (content === null) {
-    url = noteplan.addNoteUrl({ title: c.note, text: sortFollow('', { add, today: now }) });
+    url = noteplan.addNoteUrl({ title: c.note, text: sortFollow('', { add, today: now, verb: c.verb }) });
     if (dryRun) return url;
   } else {
     url = noteplan.openNoteUrl(c.note);
-    const sorted = sortFollow(content, { add, today: now });
+    const sorted = sortFollow(content, { add, today: now, verb: c.verb });
     if (dryRun) return 'writeNote « ' + c.note + ' » + ' + url + '\n' + sorted;
     noteplan.writeNote(c.note, sorted);
   }
@@ -119,10 +119,10 @@ function close(ui, c, { author, link, key, tab }, text, cancel, dryRun) {
   if (content === null) throw new UserError('La note « ' + c.note + ' » n’existe pas encore.');
   const now = new Date();
   const mail = !!gmail.threadKey(tab.url());
-  let r = closeFollow(content, key, now, { cancel, text });
+  let r = closeFollow(content, key, now, { cancel, text, verb: c.verb });
   if (!r.count) {
     const newLine = followTaskLine({ prio: '', action: c.verb, created: now, author, link });
-    const createClosed = () => closeFollow(content, key, now, { cancel, text, newLine });
+    const createClosed = () => closeFollow(content, key, now, { cancel, text, newLine, verb: c.verb });
     if (dryRun) return 'aucun suivi ouvert : dialogue, puis' + (mail ? ' archivage +' : '') + ' writeNote\n' + createClosed().content;
     if (!confirm('Aucun suivi ouvert pour cet onglet dans « ' + c.note + ' ».', cancel ? 'Créer annulé' : 'Créer résolu', 'Ne rien faire')) return '';
     r = createClosed();
@@ -204,7 +204,7 @@ function run(argv) {
           throw new UserError('La note « ' + c.note + ' » n’existe pas encore : le premier fe la créera.');
         }
         const now = new Date();
-        const { content: tidy, archives } = archiveFollow(sortFollow(content, { today: now }), now);
+        const { content: tidy, archives } = archiveFollow(sortFollow(content, { today: now, verb: c.verb }), now);
         const written = archives.map((a) => archive(c, a, dryRun));
         if (dryRun) return written.concat((tidy === content ? 'inchangée' : 'writeNote') + ' + ' + url + '\n' + tidy).join('\n\n');
         // writeNote rend la main une fois l'écriture digérée par NotePlan : la

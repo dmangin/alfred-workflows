@@ -228,6 +228,20 @@ eq('rangement : cochée vers Terminé avec sa sous-ligne à retours doux et sa s
 eq('rangement : annulée vers Annulé existant, en tête, lignes vides de fin retirées',
   body(tidy('# S\n## À faire\n- [-] 01/11/2026: 🔴 a >2026-11-01\n\t> abandon\n\n- [ ] b >2026-11-20\n## En attente\n## Terminé\n## Annulé\n- [-] vieux\n')),
   '# S\n\n## À faire\n### 🔵 À faire · plus tard\n- [ ] 🔵 b >2026-11-20\n## En attente\n## Terminé\n## Annulé\n- [-] 01/11/2026: a >2026-11-01\n\t> abandon\n- [-] vieux\n');
+// --- reclassement par verbe -------------------------------------------------
+const rc = (s) => body(tidy(s, { verb: 'Suivre' }));
+eq('reclassement : « Répondre » d\'En attente vers À faire, sous-lignes, sous-tâche et échéance gardées',
+  rc('# S\n## À faire\n- [ ] 01/11/2026: 🔵 Relancer x >2026-12-20\n## En attente\n- [ ] 01/11/2026: 🔴 Répondre à a >2026-11-01\n\t> 02/11/2026: vu\n\t- [ ] sous-tâche\n\n- [ ] 02/11/2026: 🔵 Suivre b >2026-12-20\n## Terminé'),
+  rc('# S\n## À faire\n- [ ] 01/11/2026: Relancer x >2026-12-20\n- [ ] 01/11/2026: Répondre à a >2026-11-01\n\t> 02/11/2026: vu\n\t- [ ] sous-tâche\n## En attente\n- [ ] 02/11/2026: Suivre b >2026-12-20\n## Terminé'));
+eq('reclassement : « suivre » (casse ignorée) d\'À faire vers En attente, priorité et pastille comprises',
+  rc('# S\n## À faire\n- [ ] !! 01/11/2026: 🔴 suivre a >2026-11-01\n- [ ] b >2026-11-01\n## En attente\n## Terminé').split('\n').slice(-6),
+  ['### 🔴 À faire · retard > 7 j', '- [ ] 🔴 b >2026-11-01', '## En attente', '### 🔴 En attente · retard > 7 j', '- [ ] !! 01/11/2026: 🔴 suivre a >2026-11-01', '## Terminé']);
+eq('reclassement : « Suivi » n\'est pas « Suivre », fermées et sous-tâches indentées laissées',
+  rc('# S\n## À faire\n## En attente\n- [ ] Suivre a\n\t- [ ] répondre\n- [x] Répondre b\n- [ ] Suivi c\n## Terminé').includes('## À faire\n### ⚪ À faire · sans échéance\n- [ ] ⚪ Suivi c\n## En attente\n### ⚪ En attente · sans échéance\n- [ ] ⚪ Suivre a\n\t- [ ] répondre\n## Terminé\n- [x] Répondre b'), true);
+eq('reclassement : sans verbe, rien ne bouge',
+  body(tidy('# S\n## À faire\n## En attente\n- [ ] Répondre a\n## Terminé')).includes('## En attente\n### ⚪ En attente · sans échéance\n- [ ] ⚪ Répondre a'), true);
+eq('reclassement : idempotent', rc(rc('# S\n## À faire\n- [ ] Suivre a >2026-11-01\n## En attente\n- [ ] Répondre b\n## Terminé')),
+  rc('# S\n## À faire\n- [ ] Suivre a >2026-11-01\n## En attente\n- [ ] Répondre b\n## Terminé'));
 // --- pastilles d'échéance ---------------------------------------------------
 const today = D(2026, 11, 9, 23, 30); // lundi soir : seule la date compte
 eq('pastille : J+8, bleue', dueBadge('2026-11-17', today), '🔵');
@@ -457,6 +471,9 @@ eq('complément : échéance après un retour doux sur la ligne de la tâche',
 eq('complément : >today remplacée par la nouvelle échéance',
   completeFollow('# S\n## À faire\n- [ ] a KEYTODAY00000000) >today\n## En attente', 'KEYTODAY00000000',
     { text: '', prio: '', days: 1, waitingDays: 2, now }).content.includes('KEYTODAY00000000) >2026-11-11\n'), true);
+eq('complément : section et délai d\'après le verbe, tâche renommée reclassée',
+  meta(completeFollow('# S\n## À faire\n## En attente\n- [ ] 01/11/2026: Répondre a KEYVERB000000000) >2026-11-01\n## Terminé', 'KEYVERB000000000',
+    { text: '', prio: '', days: null, waitingDays: 2, now, verb: 'Suivre' })), { created: '01/11/2026', section: 'À faire', due: '2026-11-10' });
 eq('rangement : échéance = dernier >date, retour doux compris',
   body(tidy('# S\n## À faire\n## En attente\n- [ ] a >2026-11-20 puis >2026-11-01')).split('\n').slice(4, 5), ['### 🔴 En attente · retard > 7 j']);
 const L = (name, inNav = false) => ({ name, inNav });

@@ -67,6 +67,9 @@ omises, titres refaits à chaque fois, précédés d'une ligne vide) ; dans une 
 `!` puis le reste, et à priorité égale l'échéance puis la création les plus
 anciennes d'abord. Une tâche emporte les lignes qui la suivent (sous-lignes
 `> …`, texte) ; ce qui précède la première tâche d'une section reste en tête.
+Chaque tâche ouverte y est d'abord remise dans la section que lui donnerait
+`fe` : une « Suivre … » renommée « Répondre … » passe d'`En attente` à
+`À faire`, et inversement, avec ses sous-lignes et sans changer d'échéance.
 Une tâche cochée ou annulée dans ces sections part, avec ses sous-lignes, en
 tête de `## Terminé` ou `## Annulé` (créées en fin de note si absentes). Le
 récapitulatif sous le titre est un tableau de deux lignes, une par section

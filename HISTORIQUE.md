@@ -218,6 +218,24 @@ sa version de l'éditeur. Essai à blanc sur la note réelle : aucune ligne de t
 ajoutée (hors pastilles, titres et récapitulatif), aucune tâche finie restée dans les
 sections rangées, second rangement sans effet.
 
+**Reclassement par verbe (23/11/2026)** : la section d'une tâche n'était
+choisie qu'à sa création par `fe` (« Suivre … » en `En attente`, le reste en
+`À faire`). Une tâche renommée à la main restait donc dans la mauvaise
+section. Désormais, chaque rangement (`fe`, `fex`, `fe-`, `feg`) remet les
+tâches ouvertes à leur place selon cette règle, avec leurs sous-lignes.
+
+| Sujet | Choix | Pourquoi |
+|---|---|---|
+| Règle | stricte, dans les deux sens, sans exception | simple et prévisible, pas de marqueur à retenir |
+| Échéance | inchangée | elle a pu être réglée à la main |
+
+Le verbe reste celui de la configuration (`Suivre` par défaut). La lib ne
+reclasse que si on le lui passe, ce qui laisse les autres tests indépendants
+du verbe. `fe` sur une tâche existante reclasse avant de choisir le délai :
+une tâche renommée « Répondre … » prend celui d'`À faire`. Essai à blanc
+sur la note réelle : 2 tâches passent d'`En attente` à `À faire`, aucune
+ligne de tâche perdue ni ajoutée.
+
 **Échéance `>today` (20/11/2026)** : NotePlan connaît une date spéciale,
 `>today`, qui remonte la tâche chaque jour jusqu'à ce qu'elle soit fermée. Le
 rangement ne lisait que `>AAAA-MM-JJ` et reléguait ces tâches en « sans
