@@ -803,6 +803,27 @@ Scripts : /Users/dmangin/dev/utils/2609-alfred-jxa/workflows/follow/follow.js (r
 			<key>variable</key>
 			<string>gca_conf_gmail_aliases</string>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+				<key>verticalsize</key>
+				<integer>3</integer>
+			</dict>
+			<key>description</key>
+			<string>Tes adresses Gmail et leurs alias, une par ligne : jamais citées comme auteur. L’adresse du compte est reconnue sans être listée.</string>
+			<key>label</key>
+			<string>Mes adresses</string>
+			<key>type</key>
+			<string>textarea</string>
+			<key>variable</key>
+			<string>gca_conf_gmail_me</string>
+		</dict>
 	</array>
 	<key>version</key>
 	<string>2.0.0</string>

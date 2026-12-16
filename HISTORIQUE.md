@@ -218,6 +218,25 @@ sa version de l'éditeur. Essai à blanc sur la note réelle : aucune ligne de t
 ajoutée (hors pastilles, titres et récapitulatif), aucune tâche finie restée dans les
 sections rangées, second rangement sans effet.
 
+**Auteur : le dernier correspondant (16/12/2026)** : l'auteur d'une tâche
+était le premier expéditeur de la conversation, donc toi sur un mail que tu
+avais commencé, d'où des tags à ton propre nom. C'est désormais le dernier
+expéditeur qui n'est pas toi ; si personne d'autre n'a écrit, ton premier
+destinataire (choix validé : c'est celui dont une tâche « Suivre » attend le
+retour). Tu es reconnu par l'adresse du compte, lue dans le titre de l'onglet
+Gmail, présente dans toute conversation : elle sert de référence, les
+correspondants se lisant dans les en-têtes des messages. Tes alias (plusieurs
+adresses, plusieurs domaines) sont listés dans la nouvelle variable
+`gca_conf_gmail_me`, remplie dans la config Alfred hors dépôt (choix validé,
+plutôt que de reconnaître ton nom affiché : il exigerait un message de
+l'adresse du compte dans la conversation et prendrait un homonyme pour toi).
+Sans aucune adresse connue, l'ancienne règle s'applique. Destinataires : ceux
+du dernier message déplié, le plus récent. Essai sur une conversation réelle à trois
+expéditeurs, toi en dernier : le deuxième est retenu, là où l'ancienne règle
+prenait le premier ; sur un mail reçu, son expéditeur ; avec la config,
+la nouvelle tâche ne porte plus ton tag. Le cas « que toi » n'est couvert que
+par les tests.
+
 **Date d'échéance dans fe (16/12/2026)** : `fe 8` pouvait tomber un jour
 férié, Noël par exemple, que le calcul des jours ouvrés ne connaît pas. `fe`
 accepte désormais une date à la place du nombre de jours, pour une nouvelle

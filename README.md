@@ -144,8 +144,13 @@ envoyés, catégories…, en anglais ou en français), sauf s'il figure dans la
 barre latérale comme libellé (`#label/…`) ; sinon une notification le signale,
 le mail reste en place ; rien n'est archivé avec « Ne rien faire ».
 
-**Auteur** (`fe`) : premier expéditeur de la conversation Gmail ouverte,
-lu dans la page. Son alias vient de la table `gca_conf_gmail_aliases`
+**Auteur** (`fe`) : dernier expéditeur de la conversation Gmail ouverte qui
+n'est pas toi, lu dans la page ; si tous les messages sont de toi (envoyé,
+sans réponse), ton premier destinataire, celui dont tu attends le retour. Tu
+es reconnu par l'adresse du compte, lue dans le titre de l'onglet Gmail (elle
+y figure dans toute conversation), et par tes adresses d'alias, listées dans
+`gca_conf_gmail_me`. Les expéditeurs et destinataires se lisent dans les
+en-têtes des messages. Son alias vient de la table `gca_conf_gmail_aliases`
 (`adresse = @alias`) ; un expéditeur absent de la table devient `@prénom_nom`
 (minuscules, sans accents). Hors conversation (liste, page web), pas d'auteur.
 
@@ -192,6 +197,7 @@ Réglée dans Alfred (bouton « Configure Workflow… »), stockée dans le
 | `gca_conf_waiting_verb` | Follow | verbe par défaut, qui marque aussi les tâches en attente (défaut `Suivre`) |
 | `gca_conf_waiting_days` | Follow | délai par défaut d'une tâche en attente, en jours ouvrés (défaut `2`) |
 | `gca_conf_gmail_aliases` | Follow | alias des expéditeurs, une ligne `adresse = @alias` par correspondant |
+| `gca_conf_gmail_me` | Follow | tes adresses d'alias, une par ligne : jamais citées comme auteur (l'adresse du compte est reconnue sans être listée) |
 
 ## Câblage Alfred
 

@@ -45,6 +45,7 @@ function conf() {
     waitingDays: days >= 0 ? days : 2,
     verb: env('gca_conf_waiting_verb', 'Suivre'),
     aliases: gmail.parseAliases(env('gca_conf_gmail_aliases', '')),
+    mine: gmail.parseAddresses(env('gca_conf_gmail_me', '')),
   };
 }
 
@@ -168,7 +169,7 @@ function archive(c, { year, items }, dryRun) {
 
 // Comme dans une tâche fe : l'auteur d'un mail devant son lien.
 function currentLink(c) {
-  const { author, link } = currentItem(c.browser, c.aliases);
+  const { author, link } = currentItem(c.browser, c.aliases, c.mine);
   return [author, link].filter(Boolean).join(' ');
 }
 
@@ -189,9 +190,9 @@ function run(argv) {
         return text;
       }
       case 'task':
-        return addTask(ui, c, { rawArgs, ...currentItem(c.browser, c.aliases) }, dryRun);
+        return addTask(ui, c, { rawArgs, ...currentItem(c.browser, c.aliases, c.mine) }, dryRun);
       case 'status': {
-        const { key } = currentItem(c.browser, c.aliases);
+        const { key } = currentItem(c.browser, c.aliases, c.mine);
         if (!key) throw new UserError('Aucune conversation Gmail ouverte.');
         const url = noteplan.searchUrl(key);
         if (!dryRun) app.openLocation(url);
@@ -199,7 +200,7 @@ function run(argv) {
       }
       case 'resolve':
       case 'cancel':
-        return close(ui, c, currentItem(c.browser, c.aliases), rawArgs, cmd === 'cancel', dryRun);
+        return close(ui, c, currentItem(c.browser, c.aliases, c.mine), rawArgs, cmd === 'cancel', dryRun);
       case 'open': {
         const url = noteplan.openNoteUrl(c.note);
         // NotePlan fermé : l'URL le lance, sans tri ni pastilles.

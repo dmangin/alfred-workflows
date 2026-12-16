@@ -584,6 +584,20 @@ eq('auteur inconnu -> @prénom_nom sans accents',
 eq('auteur inconnu sans nom -> partie locale',
   gmail.authorTag({ email: 'no-reply.service@ailleurs.fr', name: '' }, aliases), '@no_reply_service');
 eq('pas d\'auteur (hors conversation)', gmail.authorTag(null, aliases), '');
+const ME = 'moi@exemple.fr', A = { email: 'a@exemple.fr', name: 'A' }, B = { email: 'b@exemple.fr', name: 'B' }, I = { email: 'Moi@Exemple.fr', name: 'Moi' };
+eq('auteur : dernier expéditeur qui n\'est pas moi', gmail.pickAuthor({ me: ME, senders: [A, B, I], recipients: [A] }), B);
+eq('auteur : dernier message d\'un autre', gmail.pickAuthor({ me: ME, senders: [I, A], recipients: [I] }), A);
+eq('auteur : que moi, premier destinataire qui n\'est pas moi', gmail.pickAuthor({ me: ME, senders: [I, I], recipients: [I, B, A] }), B);
+eq('auteur : que moi, sans destinataire', gmail.pickAuthor({ me: ME, senders: [I], recipients: [] }), null);
+eq('auteur : mon adresse inconnue, premier expéditeur', gmail.pickAuthor({ me: '', senders: [I, A], recipients: [] }), I);
+eq('auteur : hors conversation', gmail.pickAuthor(null), null);
+const J = { email: 'Moi.Alias@Ailleurs.fr', name: 'Moi' };
+eq('auteur : mes alias ne comptent pas', gmail.pickAuthor({ me: ME, senders: [A, J, I], recipients: [] }, ['moi.alias@ailleurs.fr']), A);
+eq('auteur : alias seulement, adresse du compte inconnue', gmail.pickAuthor({ me: '', senders: [A, J], recipients: [] }, ['moi.alias@ailleurs.fr']), A);
+eq('auteur : que mes alias, premier destinataire', gmail.pickAuthor({ me: ME, senders: [J], recipients: [J, I, B] }, ['moi.alias@ailleurs.fr']), B);
+eq('mes adresses : lignes, virgules, casse', gmail.parseAddresses('A@x.fr, b@Y.fr\n\nc@z.fr; pas-une-adresse'), ['a@x.fr', 'b@y.fr', 'c@z.fr']);
+eq('mes adresses : vide', gmail.parseAddresses(''), []);
+
 
 // --- source Slack : buildMarkdown -------------------------------------------
 const U = (id) => 'https://exemple.slack.com/archives/' + id + '/p1';
