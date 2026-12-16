@@ -16,7 +16,7 @@ const require = (() => {
 
 const dates = require('lib/dates');
 const noteplan = require('lib/noteplan');
-const { parseFollowArgs, isWaiting, planTask, followTaskLine, findOpenTask, dueBadge, markTask, sortFollow, closeFollow, completeFollow,
+const { parseFollowArgs, resolveDate, isWaiting, planTask, followTaskLine, findOpenTask, dueBadge, markTask, sortFollow, closeFollow, completeFollow,
   archiveTitle, archiveFollow, mergeArchive } = require('lib/follow');
 const gmail = require('lib/sources/gmail');
 const wavebox = require('lib/wavebox');
@@ -54,12 +54,35 @@ eq('npDate à 00:30 locale (pas de décalage UTC)', dates.npDate(D(2026, 9, 29, 
 eq('isoDate', dates.isoDate(D(2026, 1, 5)), '2026-01-05');
 
 // --- parseur fe -------------------------------------------------------------
-eq('args vides', parseFollowArgs(''), { days: null, prio: '', action: '' });
-eq('args « 0 »', parseFollowArgs('0'), { days: 0, prio: '', action: '' });
-eq('args « 2 »', parseFollowArgs('2'), { days: 2, prio: '', action: '' });
-eq('args « 2 !!! »', parseFollowArgs('2 !!!'), { days: 2, prio: '!!!', action: '' });
-eq('args « 2 !!! voir XX »', parseFollowArgs('2 !!! voir XX'), { days: 2, prio: '!!!', action: 'voir XX' });
-eq('args « !! relancer »', parseFollowArgs('!! relancer'), { days: null, prio: '!!', action: 'relancer' });
+eq('args vides', parseFollowArgs(''), { days: null, date: null, prio: '', action: '' });
+eq('args « 0 »', parseFollowArgs('0'), { days: 0, date: null, prio: '', action: '' });
+eq('args « 2 »', parseFollowArgs('2'), { days: 2, date: null, prio: '', action: '' });
+eq('args « 2 !!! »', parseFollowArgs('2 !!!'), { days: 2, date: null, prio: '!!!', action: '' });
+eq('args « 2 !!! voir XX »', parseFollowArgs('2 !!! voir XX'), { days: 2, date: null, prio: '!!!', action: 'voir XX' });
+eq('args « !! relancer »', parseFollowArgs('!! relancer'), { days: null, date: null, prio: '!!', action: 'relancer' });
+
+eq('args « 25/12 !! voir »', parseFollowArgs('25/12 !! voir'), { days: null, date: { day: 25, month: 12, year: null }, prio: '!!', action: 'voir' });
+eq('args « 4/1/27 »', parseFollowArgs('4/1/27'), { days: null, date: { day: 4, month: 1, year: 27 }, prio: '', action: '' });
+eq('args « 04/01/2027 suivre »', parseFollowArgs('04/01/2027 suivre').date, { day: 4, month: 1, year: 2027 });
+eq('args « 4/1!!! » collés', parseFollowArgs('4/1!!!').prio, '!!!');
+eq('args « 3/4voir » : pas une date', parseFollowArgs('3/4voir'), { days: 3, date: null, prio: '', action: '/4voir' });
+eq('args « 4/1/202 » : pas une date', parseFollowArgs('4/1/202').date, null);
+// --- date saisie : année déduite --------------------------------------------
+const rd = (args, today) => { const d = resolveDate(parseFollowArgs(args).date, today); return d && dates.frDate(d); };
+const dec16 = D(2026, 12, 16, 18, 0);
+eq('date : plus tard cette année', rd('25/12', dec16), '25/12/2026');
+eq('date : aujourd\'hui compris', rd('16/12', dec16), '16/12/2026');
+eq('date : passée -> année suivante', rd('15/12', dec16), '15/12/2027');
+eq('date : janvier -> année suivante', rd('4/1', dec16), '04/01/2027');
+eq('date : année sur deux chiffres', rd('4/1/27', dec16), '04/01/2027');
+eq('date : année donnée, même passée', rd('1/3/2025', dec16), '01/03/2025');
+eq('date : 29/2 -> prochaine année bissextile', rd('29/2', dec16), '29/02/2028');
+eq('date : impossible', rd('31/2', dec16), null);
+eq('date : 29/2 d\'une année non bissextile', rd('29/2/2027', dec16), null);
+eq('date : mois 13', rd('1/13', dec16), null);
+eq('date : jour 0', rd('0/5', dec16), null);
+eq('date : week-end gardé', rd('26/12', dec16), '26/12/2026');
+eq('date : à minuit', resolveDate({ day: 25, month: 12, year: null }, dec16).getHours(), 0);
 
 // --- aiguillage attente / action ---------------------------------------------
 [
@@ -76,12 +99,13 @@ eq('isWaiting verbe avec caractères spéciaux', isWaiting('(att) x', '(att)'), 
 
 const P = (args) => planTask(args, { verb: 'Suivre', waitingDays: 2 });
 [
-  ['fe -> attente, délai par défaut', '', { waiting: true, days: 2, prio: '', action: 'Suivre' }],
-  ['fe 0 -> attente J+0', '0', { waiting: true, days: 0, prio: '', action: 'Suivre' }],
-  ['fe !!! -> attente, délai par défaut', '!!!', { waiting: true, days: 2, prio: '!!!', action: 'Suivre' }],
-  ['fe 3 suivre devis -> attente J+3', '3 suivre devis', { waiting: true, days: 3, prio: '', action: 'suivre devis' }],
-  ['fe relancer -> action J+0', 'relancer Bob', { waiting: false, days: 0, prio: '', action: 'relancer Bob' }],
-  ['fe 2 !!! répondre -> action J+2', '2 !!! répondre', { waiting: false, days: 2, prio: '!!!', action: 'répondre' }],
+  ['fe -> attente, délai par défaut', '', { waiting: true, days: 2, date: null, prio: '', action: 'Suivre' }],
+  ['fe 0 -> attente J+0', '0', { waiting: true, days: 0, date: null, prio: '', action: 'Suivre' }],
+  ['fe !!! -> attente, délai par défaut', '!!!', { waiting: true, days: 2, date: null, prio: '!!!', action: 'Suivre' }],
+  ['fe 3 suivre devis -> attente J+3', '3 suivre devis', { waiting: true, days: 3, date: null, prio: '', action: 'suivre devis' }],
+  ['fe relancer -> action J+0', 'relancer Bob', { waiting: false, days: 0, date: null, prio: '', action: 'relancer Bob' }],
+  ['fe 25/12 suivre -> attente, date gardée', '25/12 suivre', { waiting: true, days: 2, date: { day: 25, month: 12, year: null }, prio: '', action: 'suivre' }],
+  ['fe 2 !!! répondre -> action J+2', '2 !!! répondre', { waiting: false, days: 2, date: null, prio: '!!!', action: 'répondre' }],
 ].forEach(([name, args, exp]) => eq('planTask ' + name, P(args), exp));
 
 // --- ligne de tâche et URL NotePlan -----------------------------------------
@@ -468,6 +492,8 @@ eq('complément : dernière sous-ligne pas une citation, nouvelle sous-ligne',
 eq('complément : échéance après un retour doux sur la ligne de la tâche',
   completeFollow('# S\n## À faire\n- [ ] a KEYSOFT000000000) suite >2026-11-01\n## En attente', 'KEYSOFT000000000',
     { text: '', prio: '', days: 1, waitingDays: 2, now }).content.includes('KEYSOFT000000000) suite >2026-11-11\n\t> 10/11/2026: relance'), true);
+eq('complément : date donnée, prioritaire sur le délai de la section',
+  meta(cpl('KEYWAIT000000000', { date: new Date(2026, 11, 24) })).due, '2026-12-24');
 eq('complément : >today remplacée par la nouvelle échéance',
   completeFollow('# S\n## À faire\n- [ ] a KEYTODAY00000000) >today\n## En attente', 'KEYTODAY00000000',
     { text: '', prio: '', days: 1, waitingDays: 2, now }).content.includes('KEYTODAY00000000) >2026-11-11\n'), true);

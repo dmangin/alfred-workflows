@@ -9,7 +9,8 @@
 //   cancel [libellé]    annule ses suivis ouverts et archive le mail  (keyword fe-)
 //   open                range la note de suivi, archive ses vieilles tâches
 //                       fermées et l'ouvre  (keyword feg, Hyper+A)
-// <args> = « <jours ouvrés> <priorité> <action> », tout optionnel : « 2 !!! voir XX ».
+// <args> = « <jours ouvrés ou date j/m[/aa]> <priorité> <action> », tout optionnel :
+// « 2 !!! voir XX », « 25/12 relancer ».
 // Toutes les tâches vont dans la note de suivi (« Suivi »), rangées par tranche
 // d'échéance et priorité, pastilles 🔴🟠🟣🟡🔵⚪ et récapitulatif à jour : action vide
 // ou commençant par le verbe par défaut (« Suivre ») dans la section
@@ -28,9 +29,9 @@ const require = (() => {
 })();
 
 const { app, env, main, UserError } = require('lib/alfred');
-const { addWorkingDays, frDate } = require('lib/dates');
+const { addWorkingDays, frDate, isWeekend } = require('lib/dates');
 const noteplan = require('lib/noteplan');
-const { TODO, WAITING, parseFollowArgs, planTask, followTaskLine, sortFollow, closeFollow, completeFollow,
+const { TODO, WAITING, parseFollowArgs, resolveDate, planTask, followTaskLine, sortFollow, closeFollow, completeFollow,
   archiveTitle, archiveFollow, mergeArchive } = require('lib/follow');
 const { currentItem } = require('lib/sources/current');
 const gmail = require('lib/sources/gmail');
@@ -64,26 +65,33 @@ function confirm(text, ok, cancel = 'Annuler') {
 // faire », avec l'échéance « >AAAA-MM-JJ », à sa place dans l'ordre des
 // échéances (la note est réécrite rangée). Message déjà suivi : on propose de
 // compléter sa tâche (completeFollow : sous-ligne datée, échéance, priorité)
-// ou de ne rien faire.
+// ou de ne rien faire. Une date saisie (« 25/12 ») remplace le délai en jours
+// ouvrés : prise telle quelle, signalée si elle tombe un week-end.
+const DAY_NAMES = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const dueText = (due) => frDate(due) + (isWeekend(due) ? ' (attention, c’est un ' + DAY_NAMES[due.getDay()] + ')' : '');
 function addTask(ui, c, { rawArgs, author, link, key }, dryRun) {
   const now = new Date();
-  const content = noteplan.readNote(c.note);
   const typed = parseFollowArgs(rawArgs);
-  const more = content !== null &&
-    completeFollow(content, key, { text: typed.action, prio: typed.prio, days: typed.days, waitingDays: c.waitingDays, now, verb: c.verb });
+  const date = typed.date && resolveDate(typed.date, now);
+  if (typed.date && !date) {
+    throw new UserError('Date impossible : ' + rawArgs.trim().split(/[\s!]/)[0] + '. Rien n’a été écrit.');
+  }
+  const content = noteplan.readNote(c.note);
+  const more = content !== null && completeFollow(content, key,
+    { text: typed.action, prio: typed.prio, days: typed.days, date, waitingDays: c.waitingDays, now, verb: c.verb });
   if (more) return completeTask(ui, c, more, dryRun);
   const { waiting, days, prio, action } = planTask(rawArgs, { verb: c.verb, waitingDays: c.waitingDays });
-  const due = addWorkingDays(now, days);
+  const due = date || addWorkingDays(now, days);
   const add = { section: waiting ? WAITING : TODO, line: noteplan.scheduled(followTaskLine({ prio, action, created: now, author, link }), due) };
-  const message = 'Tâche ajoutée à « ' + c.note + ' » (' + add.section + '), échéance ' + frDate(due) + '.';
+  const message = 'Tâche ajoutée à « ' + c.note + ' » (' + add.section + '), échéance ' + dueText(due) + '.';
   let url;
   if (content === null) {
     url = noteplan.addNoteUrl({ title: c.note, text: sortFollow('', { add, today: now, verb: c.verb }) });
-    if (dryRun) return url;
+    if (dryRun) return message + '\n' + url;
   } else {
     url = noteplan.openNoteUrl(c.note);
     const sorted = sortFollow(content, { add, today: now, verb: c.verb });
-    if (dryRun) return 'writeNote « ' + c.note + ' » + ' + url + '\n' + sorted;
+    if (dryRun) return message + '\nwriteNote « ' + c.note + ' » + ' + url + '\n' + sorted;
     noteplan.writeNote(c.note, sorted);
   }
   app.openLocation(url);
@@ -94,8 +102,8 @@ function addTask(ui, c, { rawArgs, author, link, key }, dryRun) {
 // Complément d'un suivi existant, après confirmation.
 function completeTask(ui, c, more, dryRun) {
   const url = noteplan.openNoteUrl(c.note);
-  const where = (more.section ? ' (' + more.section + ')' : '') + ', échéance ' + frDate(more.due);
-  if (dryRun) return 'déjà suivi' + (more.created ? ' depuis le ' + more.created : '') + ' : dialogue Compléter, puis writeNote + ' + url + '\n' + more.content;
+  const where = (more.section ? ' (' + more.section + ')' : '') + ', échéance ' + dueText(more.due);
+  if (dryRun) return 'déjà suivi' + (more.created ? ' depuis le ' + more.created : '') + ' : dialogue Compléter' + where + ', puis writeNote + ' + url + '\n' + more.content;
   if (!confirm('Déjà suivi' + (more.created ? ' depuis le ' + more.created : '') + ' dans « ' + c.note + ' ».\n\n' +
     'Compléter la tâche' + where + ' ?', 'Compléter', 'Ne rien faire')) return '';
   noteplan.writeNote(c.note, more.content);

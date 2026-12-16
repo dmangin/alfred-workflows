@@ -10,7 +10,7 @@ lib partagée et testée.
 |---|---|---|
 | **Follow** | `fel`, `⌥⌘,` (dans Wavebox) | copie le lien de l'onglet actif — message Slack survolé, mail (précédé de son auteur) ou page ; `Cmd+V` pour le coller |
 | | `::mp` | colle ce même lien au curseur — message Slack non : tapé ailleurs, Slack perd le survol (utiliser `⌥⌘,`) |
-| | `fe <jours> <prio> <action>` | tâche de suivi pour l'onglet actif : message Slack survolé, conversation Gmail ou page |
+| | `fe <jours ou date> <prio> <action>` | tâche de suivi pour l'onglet actif : message Slack survolé, conversation Gmail ou page |
 | | `fe?` | recherche NotePlan sur l'onglet actif : déjà suivi ? |
 | | `fex [libellé]` | résout les suivis de l'onglet actif (libellé ajouté à l'historique) et archive le mail |
 | | `fe- [libellé]` | annule les suivis de l'onglet actif (libellé ajouté à l'historique) et archive le mail |
@@ -32,6 +32,13 @@ de suivi (`Suivi`), dans une section selon l'action :
 |---|---|---|
 | toute autre que « Suivre » (`fe relancer Bob`) | `## À faire` | aujourd'hui |
 | vide ou commençant par le mot « Suivre » (`fe`, `fe 3 suivre devis`) | `## En attente` (de retour) | délai d'attente (2 jours ouvrés) |
+
+À la place du nombre de jours ouvrés, une date : `fe 25/12 relancer Bob`,
+`fe 4/1`. Utile autour des jours fériés, que le calcul des jours ouvrés ne
+connaît pas. Sans année, c'est la prochaine occurrence, aujourd'hui compris
+(le 16/12, `15/12` vise l'année suivante) ; `4/1/27` ou `4/1/2027` la
+fixent. Une date qui tombe un week-end est gardée, et la notification le
+signale ; une date impossible (`31/2`) est refusée sans rien écrire.
 
 Une tâche tapée à la main dans une note du jour y reste : seul ce que `fe`
 crée depuis un onglet (mail, message Slack, page) va dans la note de suivi.
@@ -111,10 +118,10 @@ ou de ne rien faire (Échap). Compléter ajoute `jj/mm/aaaa: <texte saisi>`
 (`\t> …`) de la tâche, après un retour à la ligne doux (U+2028, comme
 Maj+Entrée dans NotePlan : un seul bloc), ou dans une nouvelle sous-ligne
 `\t> …` après les existantes s'il n'y en a pas ; il déplace
-son échéance au nombre de jours ouvrés saisi (sans nombre : délai d'attente
-sous `## En attente`, aujourd'hui sous `## À faire`), remplace sa priorité si
-une est saisie (`fe 2 !!! relancé`), puis range la note ; la tâche ne change
-pas de section. Plusieurs tâches le citent : la plus récemment créée. Le message est
+son échéance au nombre de jours ouvrés ou à la date saisis (sans l'un ni
+l'autre : délai d'attente sous `## En attente`, aujourd'hui sous `## À faire`),
+remplace sa priorité si une est saisie (`fe 2 !!! relancé`), puis range la
+note. Plusieurs tâches le citent : la plus récemment créée. Le message est
 identifié par l'identifiant de conversation Gmail (`FMfcg…`, le même quels que
 soient le libellé et le compte `u/N` de l'URL), l'identifiant du message Slack
 (`p1700…`) ou, pour toute autre page, son URL complète ; c'est aussi ce que

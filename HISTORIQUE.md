@@ -218,6 +218,22 @@ sa version de l'éditeur. Essai à blanc sur la note réelle : aucune ligne de t
 ajoutée (hors pastilles, titres et récapitulatif), aucune tâche finie restée dans les
 sections rangées, second rangement sans effet.
 
+**Date d'échéance dans fe (16/12/2026)** : `fe 8` pouvait tomber un jour
+férié, Noël par exemple, que le calcul des jours ouvrés ne connaît pas. `fe`
+accepte désormais une date à la place du nombre de jours, pour une nouvelle
+tâche comme pour en compléter une.
+
+| Sujet | Choix | Pourquoi |
+|---|---|---|
+| Année absente | prochaine occurrence, aujourd'hui compris | `fe 16/12` le 16/12 vise aujourd'hui, pas dans un an |
+| Formats | `j/m`, `jj/mm`, année en option (`aa` ou `aaaa`), toujours avec `/` | comme les dates de la note ; l'année permet de viser loin ou dans le passé |
+| Week-end | date gardée, signalée dans la notification et le dialogue Compléter | elle a été saisie exprès, mais une erreur de jour reste visible |
+
+Une date impossible (`31/2`, `29/2/2027`) arrête `fe` avant toute lecture ou
+écriture de la note ; `29/2` sans année vise la prochaine année bissextile.
+Une date collée à du texte (`3/4voir`) n'en est pas une, comme avant. Le
+`--dry-run` affiche maintenant le message de `fe`, avertissement compris.
+
 **Reclassement par verbe (23/11/2026)** : la section d'une tâche n'était
 choisie qu'à sa création par `fe` (« Suivre … » en `En attente`, le reste en
 `À faire`). Une tâche renommée à la main restait donc dans la mauvaise
