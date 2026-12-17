@@ -9,8 +9,8 @@
 //   cancel [libellé]    annule ses suivis ouverts et archive le mail  (keyword fe-)
 //   open                range la note de suivi, archive ses vieilles tâches
 //                       fermées et l'ouvre  (keyword feg, Hyper+A)
-// <args> = « <jours ouvrés ou date j/m[/aa]> <priorité> <action> », tout optionnel :
-// « 2 !!! voir XX », « 25/12 relancer ».
+// <args> = « <jours ouvrés, date j/m[/aa] ou today> <priorité> <action> », tout
+// optionnel : « 2 !!! voir XX », « 25/12 relancer », « today relancer » (>>today).
 // Toutes les tâches vont dans la note de suivi (« Suivi »), rangées par tranche
 // d'échéance et priorité, pastilles 🔴🟠🟣🟡🔵⚪ et récapitulatif à jour : action vide
 // ou commençant par le verbe par défaut (« Suivre ») dans la section
@@ -31,7 +31,7 @@ const require = (() => {
 const { app, env, main, UserError } = require('lib/alfred');
 const { addWorkingDays, frDate, isWeekend } = require('lib/dates');
 const noteplan = require('lib/noteplan');
-const { TODO, WAITING, parseFollowArgs, resolveDate, planTask, followTaskLine, sortFollow, closeFollow, completeFollow,
+const { TODO, WAITING, TODAY, dueMark, parseFollowArgs, resolveDate, planTask, followTaskLine, sortFollow, closeFollow, completeFollow,
   archiveTitle, archiveFollow, mergeArchive } = require('lib/follow');
 const { currentItem } = require('lib/sources/current');
 const gmail = require('lib/sources/gmail');
@@ -67,13 +67,15 @@ function confirm(text, ok, cancel = 'Annuler') {
 // échéances (la note est réécrite rangée). Message déjà suivi : on propose de
 // compléter sa tâche (completeFollow : sous-ligne datée, échéance, priorité)
 // ou de ne rien faire. Une date saisie (« 25/12 ») remplace le délai en jours
-// ouvrés : prise telle quelle, signalée si elle tombe un week-end.
+// ouvrés : prise telle quelle, signalée si elle tombe un week-end. « today »
+// donne l'échéance « >>today », chaque jour jusqu'à la fermeture.
 const DAY_NAMES = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-const dueText = (due) => frDate(due) + (isWeekend(due) ? ' (attention, c’est un ' + DAY_NAMES[due.getDay()] + ')' : '');
+const dueText = (due) => (due === TODAY ? 'chaque jour jusqu’à sa fermeture (>>today)'
+  : frDate(due) + (isWeekend(due) ? ' (attention, c’est un ' + DAY_NAMES[due.getDay()] + ')' : ''));
 function addTask(ui, c, { rawArgs, author, link, key }, dryRun) {
   const now = new Date();
   const typed = parseFollowArgs(rawArgs);
-  const date = typed.date && resolveDate(typed.date, now);
+  const date = typed.today ? TODAY : typed.date && resolveDate(typed.date, now);
   if (typed.date && !date) {
     throw new UserError('Date impossible : ' + rawArgs.trim().split(/[\s!]/)[0] + '. Rien n’a été écrit.');
   }
@@ -83,7 +85,7 @@ function addTask(ui, c, { rawArgs, author, link, key }, dryRun) {
   if (more) return completeTask(ui, c, more, dryRun);
   const { waiting, days, prio, action } = planTask(rawArgs, { verb: c.verb, waitingDays: c.waitingDays });
   const due = date || addWorkingDays(now, days);
-  const add = { section: waiting ? WAITING : TODO, line: noteplan.scheduled(followTaskLine({ prio, action, created: now, author, link }), due) };
+  const add = { section: waiting ? WAITING : TODO, line: followTaskLine({ prio, action, created: now, author, link }) + ' ' + dueMark(due) };
   const message = 'Tâche ajoutée à « ' + c.note + ' » (' + add.section + '), échéance ' + dueText(due) + '.';
   let url;
   if (content === null) {

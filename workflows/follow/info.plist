@@ -389,7 +389,7 @@
 				<key>keyword</key>
 				<string>fe</string>
 				<key>subtext</key>
-				<string>fe &lt;jours ou date j/m&gt; &lt;priorité&gt; &lt;action&gt; — message Slack survolé, mail ou page ; sans action ou « Suivre … » : En attente, sinon À faire ; déjà suivi : complète la tâche</string>
+				<string>fe &lt;jours, date j/m ou today&gt; &lt;priorité&gt; &lt;action&gt; — message Slack survolé, mail ou page ; sans action ou « Suivre … » : En attente, sinon À faire ; déjà suivi : complète la tâche</string>
 				<key>text</key>
 				<string>fe · Suivre / compléter</string>
 				<key>withspace</key>

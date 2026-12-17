@@ -218,6 +218,15 @@ sa version de l'éditeur. Essai à blanc sur la note réelle : aucune ligne de t
 ajoutée (hors pastilles, titres et récapitulatif), aucune tâche finie restée dans les
 sections rangées, second rangement sans effet.
 
+**Échéance `>>today` dans fe (17/12/2026)** : `fe 0` donnait une échéance au
+jour même, qui passe en retard le lendemain ; rien ne créait une tâche en
+`>>today`, l'échéance de NotePlan qui remonte chaque jour jusqu'à la
+fermeture. `fe today …` la donne désormais (choix validé : le mot de
+NotePlan, sans raccourci), pour une nouvelle tâche comme pour une tâche déjà
+suivie. Bug corrigé au passage : compléter une tâche en `>>today` laissait le
+premier `>` (`>>2026-12-18`) ; c'est maintenant toute la dernière échéance de
+la ligne qui est remplacée. `noteplan.scheduled`, devenu inutile, est retiré.
+
 **Auteur : le dernier correspondant (16/12/2026)** : l'auteur d'une tâche
 était le premier expéditeur de la conversation, donc toi sur un mail que tu
 avais commencé, d'où des tags à ton propre nom. C'est désormais le dernier

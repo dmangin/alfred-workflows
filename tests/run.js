@@ -16,7 +16,7 @@ const require = (() => {
 
 const dates = require('lib/dates');
 const noteplan = require('lib/noteplan');
-const { parseFollowArgs, resolveDate, isWaiting, planTask, followTaskLine, findOpenTask, dueBadge, markTask, sortFollow, closeFollow, completeFollow,
+const { TODAY, parseFollowArgs, resolveDate, isWaiting, planTask, followTaskLine, findOpenTask, dueBadge, markTask, sortFollow, closeFollow, completeFollow,
   archiveTitle, archiveFollow, mergeArchive } = require('lib/follow');
 const gmail = require('lib/sources/gmail');
 const wavebox = require('lib/wavebox');
@@ -54,19 +54,23 @@ eq('npDate à 00:30 locale (pas de décalage UTC)', dates.npDate(D(2026, 9, 29, 
 eq('isoDate', dates.isoDate(D(2026, 1, 5)), '2026-01-05');
 
 // --- parseur fe -------------------------------------------------------------
-eq('args vides', parseFollowArgs(''), { days: null, date: null, prio: '', action: '' });
-eq('args « 0 »', parseFollowArgs('0'), { days: 0, date: null, prio: '', action: '' });
-eq('args « 2 »', parseFollowArgs('2'), { days: 2, date: null, prio: '', action: '' });
-eq('args « 2 !!! »', parseFollowArgs('2 !!!'), { days: 2, date: null, prio: '!!!', action: '' });
-eq('args « 2 !!! voir XX »', parseFollowArgs('2 !!! voir XX'), { days: 2, date: null, prio: '!!!', action: 'voir XX' });
-eq('args « !! relancer »', parseFollowArgs('!! relancer'), { days: null, date: null, prio: '!!', action: 'relancer' });
+eq('args vides', parseFollowArgs(''), { days: null, date: null, today: false, prio: '', action: '' });
+eq('args « 0 »', parseFollowArgs('0'), { days: 0, date: null, today: false, prio: '', action: '' });
+eq('args « 2 »', parseFollowArgs('2'), { days: 2, date: null, today: false, prio: '', action: '' });
+eq('args « 2 !!! »', parseFollowArgs('2 !!!'), { days: 2, date: null, today: false, prio: '!!!', action: '' });
+eq('args « 2 !!! voir XX »', parseFollowArgs('2 !!! voir XX'), { days: 2, date: null, today: false, prio: '!!!', action: 'voir XX' });
+eq('args « !! relancer »', parseFollowArgs('!! relancer'), { days: null, date: null, today: false, prio: '!!', action: 'relancer' });
 
-eq('args « 25/12 !! voir »', parseFollowArgs('25/12 !! voir'), { days: null, date: { day: 25, month: 12, year: null }, prio: '!!', action: 'voir' });
-eq('args « 4/1/27 »', parseFollowArgs('4/1/27'), { days: null, date: { day: 4, month: 1, year: 27 }, prio: '', action: '' });
+eq('args « 25/12 !! voir »', parseFollowArgs('25/12 !! voir'), { days: null, date: { day: 25, month: 12, year: null }, today: false, prio: '!!', action: 'voir' });
+eq('args « 4/1/27 »', parseFollowArgs('4/1/27'), { days: null, date: { day: 4, month: 1, year: 27 }, today: false, prio: '', action: '' });
 eq('args « 04/01/2027 suivre »', parseFollowArgs('04/01/2027 suivre').date, { day: 4, month: 1, year: 2027 });
 eq('args « 4/1!!! » collés', parseFollowArgs('4/1!!!').prio, '!!!');
-eq('args « 3/4voir » : pas une date', parseFollowArgs('3/4voir'), { days: 3, date: null, prio: '', action: '/4voir' });
+eq('args « 3/4voir » : pas une date', parseFollowArgs('3/4voir'), { days: 3, date: null, today: false, prio: '', action: '/4voir' });
 eq('args « 4/1/202 » : pas une date', parseFollowArgs('4/1/202').date, null);
+eq('args « today !! relancer »', parseFollowArgs('today !! relancer'), { days: null, date: null, today: true, prio: '!!', action: 'relancer' });
+eq('args « Today » casse ignorée', parseFollowArgs('Today').today, true);
+eq('args « today!!! » collés', parseFollowArgs('today!!!').prio, '!!!');
+eq('args « todays » : une action', parseFollowArgs('todays news'), { days: null, date: null, today: false, prio: '', action: 'todays news' });
 // --- date saisie : année déduite --------------------------------------------
 const rd = (args, today) => { const d = resolveDate(parseFollowArgs(args).date, today); return d && dates.frDate(d); };
 const dec16 = D(2026, 12, 16, 18, 0);
@@ -124,7 +128,6 @@ eq('URL création de note', noteplan.addNoteUrl({ title: 'En attente', text: '- 
   'noteplan://x-callback-url/addNote?noteTitle=En%20attente&openNote=yes&text=-%20%5B%20%5D%20a');
 eq('URL ouverture de note', noteplan.openNoteUrl('En attente'), 'noteplan://x-callback-url/openNote?noteTitle=En%20attente');
 eq('URL recherche', noteplan.searchUrl('FMfcgzAAAA'), 'noteplan://x-callback-url/search?text=FMfcgzAAAA');
-eq('tâche planifiée', noteplan.scheduled('- [ ] a', D(2026, 10, 1)), '- [ ] a >2026-10-01');
 
 // --- doublons dans la note de suivi ------------------------------------------
 const note = `# En attente de retour
@@ -494,6 +497,16 @@ eq('complément : échéance après un retour doux sur la ligne de la tâche',
     { text: '', prio: '', days: 1, waitingDays: 2, now }).content.includes('KEYSOFT000000000) suite >2026-11-11\n\t> 10/11/2026: relance'), true);
 eq('complément : date donnée, prioritaire sur le délai de la section',
   meta(cpl('KEYWAIT000000000', { date: new Date(2026, 11, 24) })).due, '2026-12-24');
+eq('complément : >>today remplacée en entier',
+  completeFollow('# S\n## À faire\n- [ ] a KEYTODAY10000000) >>today\n## En attente', 'KEYTODAY10000000',
+    { text: '', prio: '', days: 1, waitingDays: 2, now }).content.includes('KEYTODAY10000000) >2026-11-11\n'), true);
+eq('complément : today, échéance remplacée par >>today',
+  completeFollow('# S\n## À faire\n- [ ] a KEYTODAY20000000) >2026-11-01\n## En attente', 'KEYTODAY20000000',
+    { text: '', prio: '', days: null, date: TODAY, waitingDays: 2, now }).content.includes('KEYTODAY20000000) >>today\n'), true);
+eq('complément : today, ajoutée si absente',
+  completeFollow('# S\n## À faire\n- [ ] a KEYTODAY30000000)\n## En attente', 'KEYTODAY30000000',
+    { text: '', prio: '', days: null, date: TODAY, waitingDays: 2, now }).content.includes('KEYTODAY30000000) >>today\n'), true);
+eq('rangement : >>today dans « aujourd\'hui »', markTask('- [ ] Suivre >>today', today), '- [ ] 🟣 Suivre >>today');
 eq('complément : >today remplacée par la nouvelle échéance',
   completeFollow('# S\n## À faire\n- [ ] a KEYTODAY00000000) >today\n## En attente', 'KEYTODAY00000000',
     { text: '', prio: '', days: 1, waitingDays: 2, now }).content.includes('KEYTODAY00000000) >2026-11-11\n'), true);
